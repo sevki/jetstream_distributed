@@ -1,0 +1,116 @@
+[
+  {
+    "v": 1,
+    "seq": 0,
+    "at": 0,
+    "algo": "raymond",
+    "caption": "Raymond · route one token",
+    "heading": "One token, directed tree",
+    "detail": "N1 holds the token. Each other node’s holder pointer gives a direction towards it along the tree.",
+    "messages": [],
+    "meter": "token N1 · nobody in critical section",
+    "state": [
+      "TOKEN",
+      "HOLDER N1",
+      "HOLDER N1",
+      "HOLDER N2",
+      "HOLDER N3"
+    ]
+  },
+  {
+    "v": 1,
+    "seq": 1,
+    "at": 950,
+    "algo": "raymond",
+    "caption": "Raymond · route one token",
+    "heading": "N4 requests entry",
+    "detail": "N4 queues its own request and sends a request to N2, its holder.",
+    "messages": [
+      [
+        3,
+        1,
+        "request"
+      ]
+    ],
+    "meter": "token N1 · N4 waiting",
+    "state": [
+      "TOKEN",
+      "HOLDER N1",
+      "HOLDER N1",
+      "WAITING",
+      "HOLDER N3"
+    ]
+  },
+  {
+    "v": 1,
+    "seq": 2,
+    "at": 1900,
+    "algo": "raymond",
+    "caption": "Raymond · route one token",
+    "heading": "N2 forwards the demand",
+    "detail": "N2 queues N4 and sends one request towards its holder, N1.",
+    "messages": [
+      [
+        1,
+        0,
+        "request"
+      ]
+    ],
+    "meter": "token N1 · N2 queues N4",
+    "state": [
+      "TOKEN",
+      "QUEUE N4",
+      "HOLDER N1",
+      "WAITING",
+      "HOLDER N3"
+    ]
+  },
+  {
+    "v": 1,
+    "seq": 3,
+    "at": 2850,
+    "algo": "raymond",
+    "caption": "Raymond · route one token",
+    "heading": "N1 passes the token",
+    "detail": "N1 grants the request to N2 and points towards N2. N2 has the only token; it will serve its queued neighbour.",
+    "messages": [
+      [
+        0,
+        1,
+        "token"
+      ]
+    ],
+    "meter": "token N2 · transit complete",
+    "state": [
+      "HOLDER N2",
+      "TOKEN",
+      "HOLDER N1",
+      "WAITING",
+      "HOLDER N3"
+    ]
+  },
+  {
+    "v": 1,
+    "seq": 4,
+    "at": 3800,
+    "algo": "raymond",
+    "caption": "Raymond · route one token",
+    "heading": "N4 enters the critical section",
+    "detail": "N2 passes the token to N4 and points towards N4. Only N4 holds the token and can enter.",
+    "messages": [
+      [
+        1,
+        3,
+        "token"
+      ]
+    ],
+    "meter": "token N4 · N4 in critical section",
+    "state": [
+      "HOLDER N2",
+      "HOLDER N4",
+      "HOLDER N1",
+      "IN CS",
+      "HOLDER N3"
+    ]
+  }
+]

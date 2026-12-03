@@ -6,6 +6,7 @@
 
 - [How the algorithms relate](how-they-relate.md)
 - [Evidence: proved, tested, assumed](evidence.md)
+- [Algorithm Lab: interactive walkthroughs](algorithm-lab.md)
 
 # The protocols
 

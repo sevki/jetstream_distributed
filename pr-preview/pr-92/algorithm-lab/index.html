@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en-GB">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Algorithm Lab · JetStream Distributed</title>
+<link rel="stylesheet" href="lab.css">
+<main>
+<header><p class="eyebrow">JETSTREAM DISTRIBUTED / FIELD NOTES</p><h1>Algorithm Lab</h1><p class="intro">One network. Three different questions. Follow the messages, one step at a time.</p></header>
+<nav aria-label="Algorithms"><button data-algo="raft">Raft <small>Consensus</small></button><button data-algo="swim">SWIM <small>Membership</small></button><button data-algo="raymond">Raymond <small>Mutual exclusion</small></button></nav>
+<section class="card" aria-label="Algorithm walkthrough">
+ <div class="map-head"><strong id="caption"></strong><span id="meter"></span></div>
+ <svg id="map" viewBox="0 0 880 393" role="img" aria-labelledby="map-title"><title id="map-title">Server racks across Dublin and Virginia</title></svg>
+ <div class="legend"><span><i></i> Message in this step</span><span class="legend-state">Check each blade for its local state.</span></div>
+ <div class="story" aria-live="polite"><p id="counter"></p><h2 id="heading"></h2><p id="detail"></p></div>
+ <div class="controls"><button id="back">Back</button><button id="next">Next step</button><button id="reset">Reset</button></div>
+</section>
+<p class="note">Deterministic teaching traces, not the executable Verus models. The physical rack layout is illustrative, not a latency map.</p>
+</main>
+<script type="module" src="lab.mjs"></script>
+</html>

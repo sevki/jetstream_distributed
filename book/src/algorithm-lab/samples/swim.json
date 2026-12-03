@@ -1,0 +1,121 @@
+[
+  {
+    "v": 1,
+    "seq": 0,
+    "at": 0,
+    "algo": "swim",
+    "caption": "SWIM · detect and spread a failure",
+    "heading": "Start with local views",
+    "detail": "All five nodes start with the same local view. They do not need a leader or a majority to update membership.",
+    "messages": [],
+    "meter": "observer N1 · N3 alive",
+    "state": [
+      "ALIVE",
+      "ALIVE",
+      "ALIVE",
+      "ALIVE",
+      "ALIVE"
+    ]
+  },
+  {
+    "v": 1,
+    "seq": 1,
+    "at": 950,
+    "algo": "swim",
+    "caption": "SWIM · detect and spread a failure",
+    "heading": "Direct probe times out",
+    "detail": "N1 pings N3. The direct path returns no acknowledgement, which alone is not enough to declare a failure.",
+    "messages": [
+      [
+        0,
+        2,
+        "ping"
+      ]
+    ],
+    "meter": "observer N1 · direct timeout",
+    "state": [
+      "ALIVE",
+      "ALIVE",
+      "NO ACK",
+      "ALIVE",
+      "ALIVE"
+    ]
+  },
+  {
+    "v": 1,
+    "seq": 2,
+    "at": 1900,
+    "algo": "swim",
+    "caption": "SWIM · detect and spread a failure",
+    "heading": "Ask another node to probe",
+    "detail": "N1 asks N4 to ping N3 on its behalf. That indirect probe also produces no acknowledgement.",
+    "messages": [
+      [
+        0,
+        3,
+        "ping-req"
+      ],
+      [
+        3,
+        2,
+        "ping"
+      ]
+    ],
+    "meter": "observer N1 · indirect timeout",
+    "state": [
+      "ALIVE",
+      "ALIVE",
+      "NO ACK",
+      "ALIVE",
+      "ALIVE"
+    ]
+  },
+  {
+    "v": 1,
+    "seq": 3,
+    "at": 2850,
+    "algo": "swim",
+    "caption": "SWIM · detect and spread a failure",
+    "heading": "Gossip suspicion",
+    "detail": "N1 marks N3 Suspect in its view and spreads that record. Other nodes can still have an earlier view.",
+    "messages": [
+      [
+        0,
+        1,
+        "suspect"
+      ]
+    ],
+    "meter": "observer N1 · N3 suspect",
+    "state": [
+      "ALIVE",
+      "ALIVE",
+      "SUSPECT",
+      "ALIVE",
+      "ALIVE"
+    ]
+  },
+  {
+    "v": 1,
+    "seq": 4,
+    "at": 3800,
+    "algo": "swim",
+    "caption": "SWIM · detect and spread a failure",
+    "heading": "Suspicion expires",
+    "detail": "No higher-incarnation Alive refutation arrived in time. N1 marks N3 Dead locally and gossips the update; other views can converge later.",
+    "messages": [
+      [
+        0,
+        3,
+        "dead update"
+      ]
+    ],
+    "meter": "observer N1 · N3 dead",
+    "state": [
+      "ALIVE",
+      "ALIVE",
+      "DEAD",
+      "ALIVE",
+      "ALIVE"
+    ]
+  }
+]

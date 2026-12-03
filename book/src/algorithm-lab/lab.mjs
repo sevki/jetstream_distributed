@@ -1,34 +1,10 @@
-const traces={
- raft:{caption:"Raft · replicate one log entry", initial:["LEADER","FOLLOW","FOLLOW","FOLLOW","FOLLOW"], steps:[
-  ["Leader elected","N1 leads term 2. The five voters agree on a committed prefix ending at index 3.",[],{},"term 2 · commit 3 · quorum 3/5"],
-  ["Append locally","N1 stores entry 4 and sends AppendEntries. One local copy cannot commit it.",[[0,1,"append"],[0,3,"append"]],{0:"LOG 4"},"entry 4 · 1/5 stored · commit 3"],
-  ["A majority stores entry 4","N2 and N4 acknowledge the term-2 entry. Counting N1 gives three of the five voters; N1 can advance commit to 4.",[[1,0,"ack"],[3,0,"ack"]],{0:"COMMIT 4",1:"LOG 4",3:"LOG 4"},"entry 4 · 3/5 stored · commit 4"],
-  ["Followers learn the commit index","N1 sends its updated commit index to followers. Lagging N3 and N5 receive the entry as well.",[[0,2,"append + commit"],[0,4,"append + commit"]],{1:"COMMIT 4",2:"COMMIT 4",3:"COMMIT 4",4:"COMMIT 4"},"entry 4 · 5/5 stored · commit 4"]]},
- swim:{caption:"SWIM · detect and spread a failure", initial:["ALIVE","ALIVE","ALIVE","ALIVE","ALIVE"], steps:[
-  ["Start with local views","All five nodes start with the same local view. They do not need a leader or a majority to update membership.",[],{},"observer N1 · N3 alive"],
-  ["Direct probe times out","N1 pings N3. The direct path returns no acknowledgement, which alone is not enough to declare a failure.",[[0,2,"ping"]],{2:"NO ACK"},"observer N1 · direct timeout"],
-  ["Ask another node to probe","N1 asks N4 to ping N3 on its behalf. That indirect probe also produces no acknowledgement.",[[0,3,"ping-req"],[3,2,"ping"]],{2:"NO ACK"},"observer N1 · indirect timeout"],
-  ["Gossip suspicion","N1 marks N3 Suspect in its view and spreads that record. Other nodes can still have an earlier view.",[[0,1,"suspect"]],{2:"SUSPECT"},"observer N1 · N3 suspect"],
-  ["Suspicion expires","No higher-incarnation Alive refutation arrived in time. N1 marks N3 Dead locally and gossips the update; other views can converge later.",[[0,3,"dead update"]],{2:"DEAD"},"observer N1 · N3 dead"]]},
- raymond:{caption:"Raymond · route one token", initial:["TOKEN","HOLDER N1","HOLDER N1","HOLDER N2","HOLDER N3"], steps:[
-  ["One token, directed tree","N1 holds the token. Each other node’s holder pointer gives a direction towards it along the tree.",[],{},"token N1 · nobody in critical section"],
-  ["N4 requests entry","N4 queues its own request and sends a request to N2, its holder.",[[3,1,"request"]],{3:"WAITING"},"token N1 · N4 waiting"],
-  ["N2 forwards the demand","N2 queues N4 and sends one request towards its holder, N1.",[[1,0,"request"]],{1:"QUEUE N4"},"token N1 · N2 queues N4"],
-  ["N1 passes the token","N1 grants the request to N2 and points towards N2. N2 has the only token; it will serve its queued neighbour.",[[0,1,"token"]],{0:"HOLDER N2",1:"TOKEN"},"token N2 · transit complete"],
-  ["N4 enters the critical section","N2 passes the token to N4 and points towards N4. Only N4 holds the token and can enter.",[[1,3,"token"]],{1:"HOLDER N4",3:"IN CS"},"token N4 · N4 in critical section"]]}
-};
-export function frame(name,index){
- const trace=traces[name],step=Math.min(trace.steps.length-1,Math.max(0,index));
- const state=[...trace.initial];
- for(const row of trace.steps.slice(0,step+1))for(const [n,value] of Object.entries(row[3]))state[n]=value;
- const [heading,detail,messages,,meter]=trace.steps[step];
- return {caption:trace.caption,heading,detail,messages,meter,state,step,total:trace.steps.length};
-}
 const projection=([x,y,z=0])=>[x+.58*y,252+.45*y-z*.95];
 const coords=points=>points.map(p=>projection(p).join(",")).join(" ");
 const poly=(points,fill,stroke="#314a51")=>'<polygon points="'+coords(points)+'" fill="'+fill+'" stroke="'+stroke+'" stroke-width=".8"/>';
 const line=(points,stroke,w,extra="")=>'<polyline points="'+coords(points)+'" fill="none" stroke="'+stroke+'" stroke-width="'+w+'" stroke-linejoin="round" '+extra+'/>';
-const text=(x,y,word,cls,anchor="start")=>'<text x="'+x+'" y="'+y+'" class="'+cls+'" text-anchor="'+anchor+'">'+word+'</text>';
+// Stream text is untrusted. Escape labels before building inline SVG.
+const escaped=s=>s.replace(/[&<>"']/g,x=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&apos;"}[x]));
+const text=(x,y,word,cls,anchor="start")=>'<text x="'+x+'" y="'+y+'" class="'+cls+'" text-anchor="'+anchor+'">'+escaped(word)+'</text>';
 function box(x,y,z,w,d,h,palette){
  const a=[x,y,z+h], b=[x+w,y,z+h], c=[x+w,y+d,z+h], e=[x,y+d,z+h];
  return poly([a,b,c,e],palette[0])+poly([e,c,[x+w,y+d,z],[x,y+d,z]],palette[1])+poly([b,c,[x+w,y+d,z],[x+w,y,z]],palette[2]);
@@ -54,8 +30,8 @@ function rack(r,states){
  for(let j=0;j<12;j++)for(const dx of [2,77]){let [u,v]=projection([x+dx,y+51,21+j*9]);s+='<circle cx="'+u+'" cy="'+v+'" r=".8" fill="#aebfc2"/>';}
  return s;
 }
-function renderMap(model,mode){
- let s='<title id="map-title">'+model.caption+'. '+model.state.map((v,i)=>"N"+(i+1)+": "+v).join(", ")+'.</title>';
+export function renderMap(model,mode){
+ let s='<title id="map-title">'+escaped(model.caption)+'. '+model.state.map((v,i)=>"N"+(i+1)+": "+escaped(v)).join(", ")+'.</title>';
  s+=box(43,18,-12,423,135,14,["#a7bcb9","#728f91","#668184"]);
  s+=box(560,18,-12,224,135,14,["#a7bcb9","#728f91","#668184"]);
  s+=text(297,364,"EU-WEST · DUBLIN","region","middle")+text(719,364,"US-EAST · VIRGINIA","region","middle")+text(547,154,"ATLANTIC","ocean","middle");
@@ -84,22 +60,4 @@ function renderMap(model,mode){
   s+='<rect x="'+(tx-w/2)+'" y="'+(ty-15)+'" width="'+w+'" height="19" rx="3" fill="#ffce70"/>'+text(tx,ty-2,word,"msg-label","middle");
  }
  return s;
-}
-if(typeof document!=="undefined"){
- const q=s=>document.querySelector(s), tabs=[...document.querySelectorAll("[data-algo]")];
- let mode=Object.hasOwn(traces,location.hash.slice(1))?location.hash.slice(1):"raft",step=0;
- function paint(){
-  const m=frame(mode,step);
-  q("#caption").textContent=m.caption;q("#meter").textContent=m.meter;q("#map").innerHTML=renderMap(m,mode);
-  q("#counter").textContent="STEP "+(step+1)+" / "+m.total;q("#heading").textContent=m.heading;q("#detail").textContent=m.detail;
-  q("#back").disabled=step===0;q("#next").disabled=step===m.total-1;
-  for(const t of tabs)t.setAttribute("aria-pressed",String(t.dataset.algo===mode));
- }
- function setMode(next){if(!Object.hasOwn(traces,next))return;mode=next;step=0;paint()}
- for(const t of tabs)t.onclick=()=>{setMode(t.dataset.algo);history.replaceState(null,"","#"+mode)};
- addEventListener("hashchange",()=>setMode(location.hash.slice(1)));
- q("#back").onclick=()=>{if(step>0)step--;paint()};
- q("#next").onclick=()=>{if(step<traces[mode].steps.length-1)step++;paint()};
- q("#reset").onclick=()=>{step=0;paint()};
- paint();
 }

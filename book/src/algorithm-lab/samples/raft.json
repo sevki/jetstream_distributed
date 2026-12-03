@@ -1,0 +1,107 @@
+[
+  {
+    "v": 1,
+    "seq": 0,
+    "at": 0,
+    "algo": "raft",
+    "caption": "Raft · replicate one log entry",
+    "heading": "Leader elected",
+    "detail": "N1 leads term 2. The five voters agree on a committed prefix ending at index 3.",
+    "messages": [],
+    "meter": "term 2 · commit 3 · quorum 3/5",
+    "state": [
+      "LEADER",
+      "FOLLOW",
+      "FOLLOW",
+      "FOLLOW",
+      "FOLLOW"
+    ]
+  },
+  {
+    "v": 1,
+    "seq": 1,
+    "at": 950,
+    "algo": "raft",
+    "caption": "Raft · replicate one log entry",
+    "heading": "Append locally",
+    "detail": "N1 stores entry 4 and sends AppendEntries. One local copy cannot commit it.",
+    "messages": [
+      [
+        0,
+        1,
+        "append"
+      ],
+      [
+        0,
+        3,
+        "append"
+      ]
+    ],
+    "meter": "entry 4 · 1/5 stored · commit 3",
+    "state": [
+      "LOG 4",
+      "FOLLOW",
+      "FOLLOW",
+      "FOLLOW",
+      "FOLLOW"
+    ]
+  },
+  {
+    "v": 1,
+    "seq": 2,
+    "at": 1900,
+    "algo": "raft",
+    "caption": "Raft · replicate one log entry",
+    "heading": "A majority stores entry 4",
+    "detail": "N2 and N4 acknowledge the term-2 entry. Counting N1 gives three of the five voters; N1 can advance commit to 4.",
+    "messages": [
+      [
+        1,
+        0,
+        "ack"
+      ],
+      [
+        3,
+        0,
+        "ack"
+      ]
+    ],
+    "meter": "entry 4 · 3/5 stored · commit 4",
+    "state": [
+      "COMMIT 4",
+      "LOG 4",
+      "FOLLOW",
+      "LOG 4",
+      "FOLLOW"
+    ]
+  },
+  {
+    "v": 1,
+    "seq": 3,
+    "at": 2850,
+    "algo": "raft",
+    "caption": "Raft · replicate one log entry",
+    "heading": "Followers learn the commit index",
+    "detail": "N1 sends its updated commit index to followers. Lagging N3 and N5 receive the entry as well.",
+    "messages": [
+      [
+        0,
+        2,
+        "append + commit"
+      ],
+      [
+        0,
+        4,
+        "append + commit"
+      ]
+    ],
+    "meter": "entry 4 · 5/5 stored · commit 4",
+    "state": [
+      "COMMIT 4",
+      "COMMIT 4",
+      "COMMIT 4",
+      "COMMIT 4",
+      "COMMIT 4"
+    ]
+  }
+]

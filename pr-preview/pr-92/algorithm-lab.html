@@ -35,7 +35,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-f37f4daa.js";
+            window.path_to_searchindex_js = "searchindex-50a82abf.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-71f0d01a.js"></script>
@@ -181,13 +181,38 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <h1 id="algorithm-lab"><a class="header" href="#algorithm-lab">Algorithm Lab</a></h1>
-<p><a href="algorithm-lab/index.html">Open the interactive rack map</a>.</p>
-<p>Use the algorithm switcher and <strong>Next step</strong> to compare three operations on
-the same topology: replicating a log entry with <a href="raft.html">Raft</a>, detecting and
-sharing a failure with <a href="swim.html">SWIM</a>, and routing a token with
-<a href="raymond.html">Raymond</a>.</p>
-<p>These are deterministic teaching traces. The physical topology does not
-encode measured latency, and the page does not execute the verified models.</p>
+<p><a href="algorithm-lab/index.html">Open the event viewer</a>.</p>
+<p>The rack map only renders reported events. It does not execute <a href="raft.html">Raft</a>,
+<a href="swim.html">SWIM</a>, <a href="raymond.html">Raymond</a>, or any verified model. Load a sample
+recording or connect an SSE producer. Play follows the recorded timing; pause,
+rewind, and scrubbing leave the live connection buffering in the background.
+<strong>Go live</strong> jumps back to the newest event. <strong>Replay</strong> starts at the oldest
+retained event. Disconnecting keeps the in-memory buffer.</p>
+<h2 id="event-format"><a class="header" href="#event-format">Event format</a></h2>
+<p>Use a GET endpoint that returns <code>Content-Type: text/event-stream</code>. If it is
+on a different origin, configure CORS for the viewer’s origin. The browser
+does not send custom authentication headers. Use an HTTPS URL when the viewer
+is on HTTPS.</p>
+<p>Send a complete frame as JSON per <code>frame</code> event (unnamed SSE messages also
+work). For example:</p>
+<pre><code class="language-text">id: 7
+event: frame
+data: {"v":1,"seq":7,"at":1400,"algo":"raft","caption":"Raft","meter":"Term 2","heading":"Append sent","detail":"N1 sent an entry to N2.","state":["LEADER","FOLLOW","FOLLOW","FOLLOW","FOLLOW"],"messages":[[0,1,"append"]]}
+
+</code></pre>
+<ul>
+<li><code>seq</code> strictly increases; send a non-decreasing millisecond timestamp in
+<code>at</code>. It may be relative to the start of the stream. Replay uses differences
+between timestamps. Resume with the SSE ID where possible; duplicates and
+out-of-order frames are ignored.</li>
+<li><code>algo</code> is <code>raft</code>, <code>swim</code> or <code>raymond</code>; it selects the drawing, not a model.</li>
+<li><code>state</code> contains five display labels, one per blade. <code>messages</code> is an
+array of <code>[source, destination, label]</code> items using zero-based blade
+indexes. Treat each frame as complete; the viewer does not infer earlier
+state from protocol events.</li>
+<li>The buffer retains up to 5,000 frames in one browser tab. These UI samples
+are not measured latencies, production traces, or proof evidence.</li>
+</ul>
 
                     </main>
 

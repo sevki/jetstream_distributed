@@ -5,16 +5,26 @@
 <title>Algorithm Lab · JetStream Distributed</title>
 <link rel="stylesheet" href="lab.css">
 <main>
-<header><p class="eyebrow">JETSTREAM DISTRIBUTED / FIELD NOTES</p><h1>Algorithm Lab</h1><p class="intro">One network. Three different questions. Follow the messages, one step at a time.</p></header>
-<nav aria-label="Algorithms"><button data-algo="raft">Raft <small>Consensus</small></button><button data-algo="swim">SWIM <small>Membership</small></button><button data-algo="raymond">Raymond <small>Mutual exclusion</small></button></nav>
-<section class="card" aria-label="Algorithm walkthrough">
+<header><p class="eyebrow">JETSTREAM DISTRIBUTED / EVENT VIEWER</p><h1>Algorithm Lab</h1><p class="intro">Watch an event stream or replay a recording on the rack map. The viewer doesn’t run the protocols.</p></header>
+<nav aria-label="Sample recordings"><button data-algo="raft">Raft <small>Sample</small></button><button data-algo="swim">SWIM <small>Sample</small></button><button data-algo="raymond">Raymond <small>Sample</small></button></nav>
+<section class="card" aria-label="Event player">
  <div class="map-head"><strong id="caption"></strong><span id="meter"></span></div>
  <svg id="map" viewBox="0 0 880 393" role="img" aria-labelledby="map-title"><title id="map-title">Server racks across Dublin and Virginia</title></svg>
- <div class="legend"><span><i></i> Message in this step</span><span class="legend-state">Check each blade for its local state.</span></div>
- <div class="story" aria-live="polite"><p id="counter"></p><h2 id="heading"></h2><p id="detail"></p></div>
- <div class="controls"><button id="back">Back</button><button id="next">Next step</button><button id="reset">Reset</button></div>
+ <div class="legend"><span><i></i> Message in this event</span><span class="legend-state">Check each blade for its reported state.</span></div>
+ <div class="story" aria-live="off"><p id="counter"></p><h2 id="heading"></h2><p id="detail"></p></div>
+ <div class="transport">
+  <div class="timeline"><label for="scrub">Timeline</label><span id="position">0 ms</span><input type="range" id="scrub" min="0" max="0" value="0"></div>
+  <div class="controls"><button id="rewind">Rewind</button><button id="back">Previous</button><button id="play">Play</button><button id="forward">Next</button><button id="replay">Replay</button><button id="live">Go live</button>
+  <label class="speed" for="speed">Speed <select id="speed"><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option></select></label></div>
+  <p class="source-mode"><span id="mode"></span><span id="invalid"></span></p>
+ </div>
 </section>
-<p class="note">Deterministic teaching traces, not the executable Verus models. The physical rack layout is illustrative, not a latency map.</p>
+<section class="feed card" aria-labelledby="feed-title">
+ <h2 id="feed-title">Connect a live feed</h2><p>Use a Server-Sent Events URL that sends version 1 frames. Pausing or rewinding doesn’t stop buffering.</p>
+ <form id="feed"><label for="endpoint">Event stream URL</label><input id="endpoint" placeholder="https://example.com/events" required autocomplete="off" autocapitalize="none" spellcheck="false" inputmode="url"><button type="submit">Connect</button></form>
+ <div class="feed-status"><button type="button" id="disconnect">Disconnect</button><span id="connection" role="status"></span></div>
+</section>
+<p class="note">Up to 5,000 frames are kept in this tab. Reloading, switching to a sample or starting a new connection clears that buffer.</p>
 </main>
-<script type="module" src="lab.mjs"></script>
+<script type="module" src="player.mjs"></script>
 </html>

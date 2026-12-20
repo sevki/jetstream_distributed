@@ -21,6 +21,9 @@
 //! * [`raymond`]   — Raymond's mutual-exclusion routing layer.
 //! * [`composed`]  — the two above as one machine, with the coupling between
 //!   them proved rather than assumed.
+//! * [`compose`]   — not an algorithm: what composing two of them is, in general (a
+//!   product under a coupling), and [`compose_safety`], why safety composes.
+//!   [`composed`] is the first instance.
 //! * [`raft`]      — consensus, where exclusivity is bought by counting
 //!   instead of by assuming an atomic registry.
 //! * [`actor`]     — a distributed actor: a journal fenced by ownership, so one
@@ -29,6 +32,13 @@
 //! * [`membership`] — what a consumer of any membership protocol reads (who the
 //!   peers are; for a failure detector, each member's standing), written once so
 //!   that it does not name SWIM. `service` feature.
+//! * [`hyparview`] — membership by two small views (who to gossip with), not a
+//!   table of the cluster: one node, so far, with its handlers proved.
+//! * [`quepaxa`]   — consensus without timeouts: a randomised asynchronous
+//!   algorithm, its abstract form with safety proved, and a concrete protocol.
+//! * `consensus`   — not an algorithm: the one interface ([`ReplicatedLog`](consensus::ReplicatedLog))
+//!   that [`raft`] and [`quepaxa`] both implement, with the contract each is held to.
+//!   Behind the `service` feature.
 //! * [`swim`]      — gossip membership, which buys neither exclusivity nor
 //!   agreement, and promises only that disagreements resolve.
 //! * [`protocol`]  — not an algorithm: the labelled-step shape every model above
@@ -68,17 +78,26 @@
 pub mod actor;
 pub mod composed;
 pub mod compute;
+// A trait over Jetstream's `async_trait`, so it is with the services.
+#[cfg(feature = "service")]
+pub mod consensus;
 // Vivaldi coordinates need `rand` and a wire format, so they are with the services.
+pub mod hyparview;
 pub mod id;
 #[cfg(feature = "service")]
 pub mod membership;
 #[cfg(feature = "service")]
 pub mod monitoring;
 pub mod ownership;
+pub mod quepaxa;
 pub mod raft;
 pub mod raymond;
 pub mod scheduling;
 pub mod swim;
+#[path = "compose_t.rs"]
+pub mod compose;
+#[path = "compose_v.rs"]
+pub mod compose_safety;
 #[path = "protocol_t.rs"]
 pub mod protocol;
 #[path = "protocol_v.rs"]

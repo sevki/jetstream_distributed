@@ -42,7 +42,7 @@ is machine-checked: agreement, validity, and the fact that a decision is locked 
 
 ## What is built, and what is not
 
-Two pieces:
+Four pieces:
 
 - **The abstract algorithm** over an ideal broadcast, with its safety proved and a proof
   that the model is not vacuous: when every replica hears from every live replica, every
@@ -54,14 +54,19 @@ Two pieces:
   answers, for any history the register stands for (Q8). A step the register has left behind never changes, and an
   aggregate never shrinks (Q9, Q10), which is what keeps a recorder's replies from moving
   under a proposer.
+- **The concrete protocol**, the proposers that drive recorders through four steps a round,
+  with the leader's fast path, and catch up when a recorder is ahead, as a model of its own
+  with its agreement proved over any network that loses, duplicates, delays and reorders
+  (Q12). It is proved directly, not by showing it provides the abstract algorithm's
+  broadcast, so Q1 to Q6 are still about the idea and Q12 is about the protocol.
+- **The proposer's steps**, verified to be the concrete model's (Q16), inside a Jetstream
+  service (proposers, recorders, a log of slots) that is plain Rust around them and
+  tested.
 
-**Not built, and this is the claim that matters:** the concrete protocol, the proposers
-that drive recorders and catch up when one is ahead. It is what is supposed to give the
-abstract algorithm its broadcast. So the safety proof here says the *idea* is sound, and
-does not say any implementation is. Also not built: termination (the paper proves it holds
-with probability one, and this crate has no probability), the leader's fast path, the
-hedging schedule, a log of slots, and any service. Nothing uses QuePaxa, and it is not
-connected to [ownership](ownership.md)'s registry, which still assumes atomicity it does
-not get from any consensus.
+**Not built:** termination (the paper proves it holds with probability one, and this crate
+has no probability), the hedging schedule in any model, a recorder that survives a
+restart, and a proof about the service's I/O or a proposer that starts a slot again. Nothing but the tests uses QuePaxa, and it is not connected to
+[ownership](ownership.md)'s registry, which still assumes atomicity it does not get from
+any consensus.
 
 Next: [SWIM](swim.md), which does not try to agree on anything.

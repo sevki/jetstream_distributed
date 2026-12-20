@@ -17,9 +17,13 @@
 //! first value it recorded there ("catch up").
 //!
 //! [`absorb`] is that logic, a pure function of the proposer's state and the replies
-//! from a quorum, so it can be tested line by line against the paper. [`Proposer`] is the
-//! I/O around it. **Neither is verified**: that this provides the broadcast the abstract
-//! algorithm assumes is the paper's Appendix B argument, and is not proved here.
+//! from a quorum, and [`outgoing`] is what it sends. Both are the verified
+//! [`crate::quepaxa::steps`] with the plain types around them: the steps are proved to
+//! be the concrete protocol's ([`crate::quepaxa::concrete`]), whose agreement is proved
+//! ([`crate::quepaxa::proofs::concrete::theorem_agreement`]). [`Proposer`] is the I/O
+//! around them, and is not verified: that it runs one slot at a time, sends each
+//! recorder once per step, and absorbs only answers to the step it is at, is what the
+//! model takes it to do.
 
 use std::collections::HashMap;
 use std::sync::Mutex;
@@ -33,6 +37,7 @@ use rand::SeedableRng as _;
 use super::{Recorder, Reply};
 use crate::consensus::ProposeError;
 use crate::quepaxa::proposal::{LEADER, Proposal, pack, unpack};
+use crate::quepaxa::steps;
 
 /// How many times in a row a call to one recorder may fail before it is taken to be down.
 const ATTEMPTS: u32 = 30;
@@ -115,56 +120,43 @@ pub enum Outcome {
 ///
 /// At phase 0, each recorder gets its own random priority, except the designated
 /// leader's first round, which keeps the highest. At every other phase every recorder
-/// is sent the proposal as it is.
+/// is sent the proposal as it is. Each copy is [`steps::copy_for`]'s, verified to be
+/// what the concrete protocol sends.
 pub fn outgoing(state: &State, recorders: usize, rng: &mut impl rand::Rng) -> Vec<u128> {
     (0..recorders)
         .map(|_| {
-            if state.step.is_multiple_of(4) && (state.step > 4 || !state.leader) {
-                let mut p = unpack(state.proposal);
-                p.priority = rng.random_range(1..LEADER);
-                pack(p)
+            let priority = if steps::reprices(state.step, state.leader) {
+                rng.random_range(1..LEADER)
             } else {
-                state.proposal
-            }
+                LEADER
+            };
+            steps::copy_for(state.step, state.proposal, state.leader, priority)
         })
         .collect()
 }
 
 /// Take the replies of a quorum (never empty), and decide, advance or catch up.
+///
+/// What it does is [`steps::absorb`]'s, verified to be the concrete protocol's.
 pub fn absorb(state: &mut State, replies: &[Reply]) -> Outcome {
+    // `steps::absorb`'s preconditions, which nothing checks on this side of Verus.
     assert!(!replies.is_empty(), "a quorum is not empty");
-    let s = state.step;
-    if replies.iter().all(|r| r.step == s) {
-        match s % 4 {
-            0 => {
-                // The fast path: every recorder's first value is the designated
-                // leader's, so a quorum already holds it.
-                if replies.iter().all(|r| unpack(r.first).priority == LEADER) {
-                    return Outcome::Decided(unpack(replies[0].first).value);
-                }
-                state.proposal = replies.iter().map(|r| r.first).max().expect("non-empty");
-            }
-            1 => {}
-            2 => {
-                let best = replies.iter().map(|r| r.prior).max().expect("non-empty");
-                if state.proposal == best {
-                    return Outcome::Decided(unpack(state.proposal).value);
-                }
-            }
-            _ => {
-                state.proposal = replies.iter().map(|r| r.prior).max().expect("non-empty");
-            }
-        }
-        state.step += 1;
-    } else {
-        // Some recorder is ahead. Jump to the furthest step heard of and carry the
-        // first value that recorder recorded there.
-        let ahead = replies.iter().max_by_key(|r| r.step).expect("non-empty");
-        debug_assert!(ahead.step > s);
-        state.step = ahead.step;
-        state.proposal = ahead.first;
+    assert!(state.step < u64::MAX, "a proposer's step does not run out");
+    let answers: Vec<steps::Answer> = replies
+        .iter()
+        .map(|r| steps::Answer {
+            step: r.step,
+            first: r.first,
+            prior: r.prior,
+        })
+        .collect();
+    let out = steps::absorb(state.step, state.proposal, &answers);
+    state.step = out.step;
+    state.proposal = out.proposal;
+    match out.decided {
+        Some(value) => Outcome::Decided(value),
+        None => Outcome::Continue,
     }
-    Outcome::Continue
 }
 
 /// A proposer for single slots, talking to a set of recorders.

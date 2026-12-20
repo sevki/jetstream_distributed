@@ -6,6 +6,8 @@
 
 #[path = "agreement_v.rs"]
 pub mod agreement;
+#[path = "concrete_v.rs"]
+pub mod concrete;
 #[path = "isr_v.rs"]
 pub mod isr;
 #[path = "scenario_v.rs"]

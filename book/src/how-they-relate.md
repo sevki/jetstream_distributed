@@ -152,9 +152,10 @@ active views) is not claimed.
 [QuePaxa](quepaxa.md) is a second answer to what [Raft](raft.md) answers: agreement among
 replicas, without a leader timeout in the liveness argument. It is built beside Raft and
 nothing relates them in the code, nor does anything consume it. What is built is its
-abstract algorithm over an ideal broadcast, with safety proved, and the recorder's register
-verified; the concrete protocol that is supposed to provide the broadcast is not, so the
-safety proof is conditional on a property nothing here derives.
+abstract algorithm over an ideal broadcast, with safety proved, the recorder's register
+verified, and the concrete protocol with its own agreement proved and the proposer's steps
+verified to be it. Nothing relates the two models: that the concrete protocol provides the
+broadcast the abstract one assumes is not derived.
 
 ## What is not related yet
 
